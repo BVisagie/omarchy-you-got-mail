@@ -11,6 +11,7 @@ import hashlib
 import http.server
 import json
 import secrets
+import socket
 import sys
 import threading
 import time
@@ -78,8 +79,10 @@ def _pkce() -> tuple[str, str]:
 
 # How long the browser sign-in waits for Microsoft's redirect back.
 LOGIN_TIMEOUT = 300
-# A connection to the listener that goes this long without a byte is dropped.
+# A connection to the listener is closed this long after it opens.
 CONNECTION_TIMEOUT = 10
+# Connections the listener serves at once; any more are closed unread.
+MAX_CONNECTIONS = 8
 
 _SIGNED_IN = b"<html><body><p>Signed in. You can close this tab.</p></body></html>"
 _FAILED = b"<html><body><p>Sign-in failed. Return to the terminal.</p></body></html>"
@@ -95,26 +98,68 @@ class _CallbackServer(http.server.ThreadingHTTPServer):
 
     Any local program can reach this port, so only a request to / carrying
     this sign-in's state ends the wait. Everything else is refused and the
-    listener keeps waiting. Each connection has its own thread and a read
-    timeout, so one that never finishes its request cannot hold the others.
+    listener keeps waiting. Each connection has its own thread, so one that
+    never finishes its request cannot hold the others. At most
+    MAX_CONNECTIONS are served at once, and each is closed CONNECTION_TIMEOUT
+    after it opens, so other programs cannot pile up threads.
     """
 
     daemon_threads = True
 
     def __init__(self, state: str) -> None:
+        # Before super(): a failed bind calls server_close, which reads these.
+        self._lock = threading.Lock()
+        # Each open connection and the time it is closed.
+        self._open: dict[socket.socket, float] = {}
         # Port 0: the listener holds its port from the start, so no other
         # program can take it between choosing a port and listening on it.
         super().__init__(("127.0.0.1", 0), _CallbackHandler)
         self.state = state
         self.result: dict[str, str] = {}
         self.finished = threading.Event()
-        self._lock = threading.Lock()
 
     def take(self, result: dict[str, str]) -> None:
         with self._lock:
             if not self.finished.is_set():
                 self.result = result
                 self.finished.set()
+
+    def verify_request(self, request: socket.socket, client_address: object) -> bool:
+        # False: socketserver closes the connection without starting a thread.
+        with self._lock:
+            if len(self._open) >= MAX_CONNECTIONS:
+                return False
+            self._open[request] = time.monotonic() + CONNECTION_TIMEOUT
+        return True
+
+    def shutdown_request(self, request: socket.socket) -> None:
+        # Called once for every connection that was let in, however it ends.
+        with self._lock:
+            self._open.pop(request, None)
+        super().shutdown_request(request)
+
+    def service_actions(self) -> None:
+        # Runs on the serving thread at each poll. A connection that trickles
+        # bytes resets the read timeout, so its total time is capped here.
+        now = time.monotonic()
+        with self._lock:
+            late = [r for r, deadline in self._open.items() if deadline <= now]
+        self._cut(late)
+
+    def server_close(self) -> None:
+        # Once serving stops, service_actions no longer runs: cut what is left.
+        super().server_close()
+        with self._lock:
+            left = list(self._open)
+        self._cut(left)
+
+    @staticmethod
+    def _cut(requests: list[socket.socket]) -> None:
+        for request in requests:
+            try:
+                request.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
 
     def handle_error(self, request: object, client_address: object) -> None:
         # socketserver prints a traceback when a connection breaks mid-reply;

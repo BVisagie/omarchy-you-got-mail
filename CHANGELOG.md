@@ -2,6 +2,18 @@
 
 Versions match `manifest.json`. Git tags are created at release time.
 
+## 3.0.2
+
+A fix from the marketplace review of 3.0.1. Accounts, credentials and
+settings are unchanged.
+
+- Outlook browser sign-in's local listener serves at most 8 connections at
+  once and closes each one 10 seconds after it opens, so other programs on
+  the computer cannot make it start thread after thread. Connections past
+  that limit are closed unread. If the browser's redirect cannot get
+  through before sign-in times out, sign-in falls back to a device code as
+  before.
+
 ## 3.0.1
 
 Fixes from the marketplace review of 3.0.0. Accounts, credentials and
