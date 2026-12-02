@@ -223,6 +223,15 @@ class CallbackServerLimitTests(unittest.TestCase):
         sock.settimeout(2)
         self.assertTrue(self._closed_by_listener(sock))
 
+    def test_a_listener_that_cannot_bind_falls_back_to_device_login(self) -> None:
+        with patch.object(
+            outlook_auth._CallbackServer, "server_bind", side_effect=OSError("in use")
+        ), patch.object(outlook_auth, "device_login", return_value={"refresh_token": "d"}) as device, patch.object(
+            outlook_auth.sys, "stderr"
+        ):
+            self.assertEqual(outlook_auth.graph_login("client"), {"refresh_token": "d"})
+        device.assert_called_once()
+
     def test_a_trickling_connection_is_closed_when_its_time_is_up(self) -> None:
         # Each byte resets the per-read timeout, so only the lifetime ends it.
         self.assertGreater(outlook_auth._CallbackHandler.timeout, 2)

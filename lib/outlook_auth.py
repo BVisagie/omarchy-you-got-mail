@@ -107,15 +107,16 @@ class _CallbackServer(http.server.ThreadingHTTPServer):
     daemon_threads = True
 
     def __init__(self, state: str) -> None:
+        # Before super(): a failed bind calls server_close, which reads these.
+        self._lock = threading.Lock()
+        # Each open connection and the time it is closed.
+        self._open: dict[socket.socket, float] = {}
         # Port 0: the listener holds its port from the start, so no other
         # program can take it between choosing a port and listening on it.
         super().__init__(("127.0.0.1", 0), _CallbackHandler)
         self.state = state
         self.result: dict[str, str] = {}
         self.finished = threading.Event()
-        self._lock = threading.Lock()
-        # Each open connection and the time it is closed.
-        self._open: dict[socket.socket, float] = {}
 
     def take(self, result: dict[str, str]) -> None:
         with self._lock:
