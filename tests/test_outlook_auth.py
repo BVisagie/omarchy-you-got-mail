@@ -209,8 +209,19 @@ class CallbackServerLimitTests(unittest.TestCase):
         self.held.clear()
         self.assertTrue(self._wait(lambda: self._open_count() == 0))
         self.assertEqual(BrowserLoginListenerTests._get(self.port, "/?code=real&state=s"), 200)
-        self.assertTrue(self.server.finished.is_set())
+        self.assertTrue(self.server.finished.wait(timeout=2))
         self.assertEqual(self.server.result["code"], "real")
+
+    def test_closing_the_listener_closes_its_connections(self) -> None:
+        # Sign-in has moved on (token exchange, device code) and the serving
+        # loop no longer enforces each connection's time.
+        sock = self._connect()
+        sock.sendall(b"GET /")
+        self.assertTrue(self._wait(lambda: self._open_count() == 1))
+        self.server.shutdown()
+        self.server.server_close()
+        sock.settimeout(2)
+        self.assertTrue(self._closed_by_listener(sock))
 
     def test_a_trickling_connection_is_closed_when_its_time_is_up(self) -> None:
         # Each byte resets the per-read timeout, so only the lifetime ends it.

@@ -143,7 +143,18 @@ class _CallbackServer(http.server.ThreadingHTTPServer):
         now = time.monotonic()
         with self._lock:
             late = [r for r, deadline in self._open.items() if deadline <= now]
-        for request in late:
+        self._cut(late)
+
+    def server_close(self) -> None:
+        # Once serving stops, service_actions no longer runs: cut what is left.
+        super().server_close()
+        with self._lock:
+            left = list(self._open)
+        self._cut(left)
+
+    @staticmethod
+    def _cut(requests: list[socket.socket]) -> None:
+        for request in requests:
             try:
                 request.shutdown(socket.SHUT_RDWR)
             except OSError:
