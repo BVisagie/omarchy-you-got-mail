@@ -5,6 +5,7 @@ from __future__ import annotations
 import http.client
 import socket
 import threading
+import time
 import unittest
 import urllib.parse
 from unittest.mock import patch
@@ -148,6 +149,88 @@ class BrowserLoginListenerTests(unittest.TestCase):
         finally:
             server.server_close()
         self.assertEqual(outlook_auth._CallbackHandler.timeout, outlook_auth.CONNECTION_TIMEOUT)
+
+
+class CallbackServerLimitTests(unittest.TestCase):
+    """The listener's cap on open connections and on each one's lifetime."""
+
+    def setUp(self) -> None:
+        self.server = outlook_auth._CallbackServer("s")
+        self.port = self.server.server_address[1]
+        self.thread = threading.Thread(
+            target=self.server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True
+        )
+        self.thread.start()
+        self.held: list[socket.socket] = []
+
+    def tearDown(self) -> None:
+        for sock in self.held:
+            sock.close()
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+
+    def _open_count(self) -> int:
+        return len(getattr(self.server, "_open", ()))
+
+    def _wait(self, condition, limit: float = 3) -> bool:
+        deadline = time.monotonic() + limit
+        while time.monotonic() < deadline:
+            if condition():
+                return True
+            time.sleep(0.02)
+        return condition()
+
+    def _connect(self) -> socket.socket:
+        sock = socket.create_connection(("127.0.0.1", self.port), timeout=5)
+        self.held.append(sock)
+        return sock
+
+    @staticmethod
+    def _closed_by_listener(sock: socket.socket) -> bool:
+        try:
+            return sock.recv(1) == b""
+        except (ConnectionResetError, BrokenPipeError):
+            return True
+
+    def test_connections_past_the_cap_are_closed_unread(self) -> None:
+        for _ in range(outlook_auth.MAX_CONNECTIONS):
+            self._connect()
+        self.assertTrue(self._wait(lambda: self._open_count() == outlook_auth.MAX_CONNECTIONS))
+
+        extra = self._connect()
+        extra.settimeout(2)
+        self.assertTrue(self._closed_by_listener(extra))
+        self.assertEqual(self._open_count(), outlook_auth.MAX_CONNECTIONS)
+
+        # Once the held connections go, the redirect gets through.
+        for sock in self.held:
+            sock.close()
+        self.held.clear()
+        self.assertTrue(self._wait(lambda: self._open_count() == 0))
+        self.assertEqual(BrowserLoginListenerTests._get(self.port, "/?code=real&state=s"), 200)
+        self.assertTrue(self.server.finished.is_set())
+        self.assertEqual(self.server.result["code"], "real")
+
+    def test_a_trickling_connection_is_closed_when_its_time_is_up(self) -> None:
+        # Each byte resets the per-read timeout, so only the lifetime ends it.
+        self.assertGreater(outlook_auth._CallbackHandler.timeout, 2)
+        with patch.object(outlook_auth, "CONNECTION_TIMEOUT", 0.5):
+            sock = self._connect()
+            sock.sendall(b"GET /")
+            sock.settimeout(0.1)
+            started = time.monotonic()
+            closed = False
+            while not closed and time.monotonic() - started < 3:
+                try:
+                    sock.sendall(b"a")
+                    closed = sock.recv(1) == b""
+                except TimeoutError:
+                    pass
+                except (ConnectionResetError, BrokenPipeError):
+                    closed = True
+            self.assertTrue(closed, "the listener kept the connection open")
+            self.assertTrue(self._wait(lambda: self._open_count() == 0))
 
 
 if __name__ == "__main__":
