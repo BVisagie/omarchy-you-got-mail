@@ -2,6 +2,19 @@
 
 Versions match `manifest.json`. Git tags are created at release time.
 
+## 3.0.3
+
+For Qt 6.12, which Omarchy 4.5 updates to and Omarchy 4.6 ships. Accounts,
+credentials and settings are unchanged. Run `omarchy restart shell` after
+updating.
+
+- The panel, its sign-in notices and the bar mailbox take their colors from
+  Omarchy's palette as `Commons.Color`. Qt 6.12 adds a `Color` type of its
+  own that shadows the palette's unqualified name, so a test now keeps bare
+  `Color` out of the plugin's QML.
+- docs/USAGE.md names the language setting at Setup > Region > Language,
+  where Omarchy 4.6 puts it, and at Setup > Language on 4.5.
+
 ## 3.0.2
 
 A fix from the marketplace review of 3.0.1. Accounts, credentials and
