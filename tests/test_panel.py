@@ -262,11 +262,16 @@ class PanelContractTests(unittest.TestCase):
 
     def test_palette_is_qualified(self) -> None:
         # Qt 6.12's own `Color` type shadows the shell's palette singleton.
-        for path in sorted([*ROOT.glob("*.qml"), *ROOT.glob("*.js")]):
+        paths = [
+            p for p in [*ROOT.rglob("*.qml"), *ROOT.rglob("*.js")]
+            if not {"tests", ".git"} & set(p.relative_to(ROOT).parts)
+        ]
+        self.assertIn(ROOT / "Panel.qml", paths)
+        for path in sorted(paths):
             text = path.read_text(encoding="utf-8")
-            with self.subTest(path.name):
+            with self.subTest(str(path.relative_to(ROOT))):
                 self.assertNotRegex(text, r"(?<![\w.])Color\.")
-                if "Commons." in text:
+                if path.suffix == ".qml" and "Commons." in text:
                     self.assertRegex(text, r"(?m)^import qs\.Commons as Commons$")
 
     def test_bar_icon_uses_adaptive_colors(self) -> None:
