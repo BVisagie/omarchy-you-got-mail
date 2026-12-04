@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import qs.Commons
+import qs.Commons as Commons
 
 // Rural mailbox: arched outline, post, and a pivoting flag. Flag up means mail.
 // Stroke, not a filled blob, so the silhouette keeps contrast on a transparent
@@ -10,7 +11,7 @@ Item {
   id: root
 
   property real iconSize: Style.bar.iconCanvas
-  property color color: Color.foreground
+  property color color: Commons.Color.foreground
   property color flagColor: color
   property bool hasMail: false
 

@@ -3,6 +3,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "MailState.js" as MailState
 
@@ -32,8 +33,8 @@ Panel {
   readonly property string iconSoundOn: "\uF028"
   readonly property string iconSoundOff: "\uF026"
 
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
-  readonly property color accent: Color.accent
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
+  readonly property color accent: Commons.Color.accent
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
 
   property var messages: []
@@ -209,7 +210,7 @@ Panel {
   readonly property bool hasAlert: !reachable || warningText !== "" || needsSignIn || actionWarning !== ""
   // A failed refresh keeps the last unread count; don't let it hide the alert.
   readonly property bool showAlertBadge: hasAlert && (unread === 0 || !reachable)
-  readonly property color alertColor: bar ? bar.urgent : Color.urgent
+  readonly property color alertColor: bar ? bar.urgent : Commons.Color.urgent
 
   readonly property bool badgeShown: badgeCount > 0 || showAlertBadge
   readonly property bool barVertical: bar ? bar.vertical : false
@@ -1073,7 +1074,7 @@ Panel {
               wrapMode: Text.WordWrap
               font.family: root.fontFamily
               font.pixelSize: Style.font.body
-              color: bar ? bar.urgent : Color.urgent
+              color: bar ? bar.urgent : Commons.Color.urgent
             }
           }
 
@@ -1096,7 +1097,7 @@ Panel {
                     + "\n" + MailState.checkLabel(root.accountChecks[modelData.id], root.now, root.translator)
                 })
                 foreground: root.foreground
-                urgent: bar ? bar.urgent : Color.urgent
+                urgent: bar ? bar.urgent : Commons.Color.urgent
                 accent: root.accent
                 fontFamily: root.fontFamily
                 onRunSignIn: function(accountId) { root.runSignIn(accountId) }
@@ -1123,7 +1124,7 @@ Panel {
               wrapMode: Text.Wrap
               font.family: root.fontFamily
               font.pixelSize: Style.font.caption
-              color: bar ? bar.urgent : Color.urgent
+              color: bar ? bar.urgent : Commons.Color.urgent
             }
 
             PanelActionButton {
@@ -1159,7 +1160,7 @@ Panel {
               wrapMode: Text.Wrap
               font.family: root.fontFamily
               font.pixelSize: Style.font.caption
-              color: bar ? bar.urgent : Color.urgent
+              color: bar ? bar.urgent : Commons.Color.urgent
             }
           }
 

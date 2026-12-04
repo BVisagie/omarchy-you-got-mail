@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // One failed account: the message, and the fix when there is one.
@@ -10,9 +11,9 @@ Column {
   id: root
 
   property var failure: ({})
-  property color foreground: Color.foreground
-  property color urgent: Color.urgent
-  property color accent: Color.accent
+  property color foreground: Commons.Color.foreground
+  property color urgent: Commons.Color.urgent
+  property color accent: Commons.Color.accent
   property string fontFamily: Style.font.family
   // The panel's Translations; English when there is none.
   property QtObject strings: null
