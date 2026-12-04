@@ -144,12 +144,12 @@ The bundled voice is AI-generated; see [sounds/README.md](../sounds/README.md).
 
 ## Language
 
-The panel follows the language picked under **Setup > Language**, without a
-restart. Its text lives in [`i18n/en.json`](../i18n/en.json). It ships in
-English for now; a translation is one more file beside it, such as
-`i18n/de.json`, with the same keys. A string missing from a translation falls
-back to English. Mail, account names, and messages from the providers and
-their tools are shown as they arrive.
+The panel follows the language picked under **Setup > Region > Language**
+(**Setup > Language** on Omarchy 4.5), without a restart. Its text lives in
+[`i18n/en.json`](../i18n/en.json). It ships in English for now; a translation
+is one more file beside it, such as `i18n/de.json`, with the same keys. A
+string missing from a translation falls back to English. Mail, account names,
+and messages from the providers and their tools are shown as they arrive.
 
 ## Screenshots
 

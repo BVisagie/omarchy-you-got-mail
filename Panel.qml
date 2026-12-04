@@ -88,7 +88,7 @@ Panel {
   // Date.now() of the last sound toggle request; see toggleSound.
   property double lastSoundToggle: 0
   // The plugin's own text comes from i18n/<language>.json, English when a
-  // string is missing, and follows Setup > Language without a restart.
+  // string is missing, and follows Omarchy's language without a restart.
   // Mail, provider and CLI messages are shown as they arrive.
   readonly property QtObject strings: Translations { directory: Qt.resolvedUrl("i18n") }
   function tr(key, english, args) { return MailState.fill(strings.t(key, english), args) }
@@ -636,7 +636,7 @@ Panel {
     if (seconds < 86400) return trn("age.hoursShort", Math.floor(seconds / 3600), "%1h", "%1h")
     if (seconds < 604800) return trn("age.daysShort", Math.floor(seconds / 86400), "%1d", "%1d")
     if (seconds < 2592000) return trn("age.weeksShort", Math.floor(seconds / 604800), "%1w", "%1w")
-    // The language picked under Setup > Language, not the shell's start-up one.
+    // The language Omarchy has now, not the shell's start-up one.
     return new Date(ts * 1000).toLocaleDateString(Qt.locale(I18n.formatLocale), Locale.ShortFormat)
   }
 
