@@ -3,6 +3,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "MailState.js" as MailState
 
@@ -32,8 +33,8 @@ Panel {
   readonly property string iconSoundOn: "\uF028"
   readonly property string iconSoundOff: "\uF026"
 
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
-  readonly property color accent: Color.accent
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
+  readonly property color accent: Commons.Color.accent
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
 
   property var messages: []
@@ -87,7 +88,7 @@ Panel {
   // Date.now() of the last sound toggle request; see toggleSound.
   property double lastSoundToggle: 0
   // The plugin's own text comes from i18n/<language>.json, English when a
-  // string is missing, and follows Setup > Language without a restart.
+  // string is missing, and follows Omarchy's language without a restart.
   // Mail, provider and CLI messages are shown as they arrive.
   readonly property QtObject strings: Translations { directory: Qt.resolvedUrl("i18n") }
   function tr(key, english, args) { return MailState.fill(strings.t(key, english), args) }
@@ -209,7 +210,7 @@ Panel {
   readonly property bool hasAlert: !reachable || warningText !== "" || needsSignIn || actionWarning !== ""
   // A failed refresh keeps the last unread count; don't let it hide the alert.
   readonly property bool showAlertBadge: hasAlert && (unread === 0 || !reachable)
-  readonly property color alertColor: bar ? bar.urgent : Color.urgent
+  readonly property color alertColor: bar ? bar.urgent : Commons.Color.urgent
 
   readonly property bool badgeShown: badgeCount > 0 || showAlertBadge
   readonly property bool barVertical: bar ? bar.vertical : false
@@ -635,7 +636,7 @@ Panel {
     if (seconds < 86400) return trn("age.hoursShort", Math.floor(seconds / 3600), "%1h", "%1h")
     if (seconds < 604800) return trn("age.daysShort", Math.floor(seconds / 86400), "%1d", "%1d")
     if (seconds < 2592000) return trn("age.weeksShort", Math.floor(seconds / 604800), "%1w", "%1w")
-    // The language picked under Setup > Language, not the shell's start-up one.
+    // The language Omarchy has now, not the shell's start-up one.
     return new Date(ts * 1000).toLocaleDateString(Qt.locale(I18n.formatLocale), Locale.ShortFormat)
   }
 
@@ -1073,7 +1074,7 @@ Panel {
               wrapMode: Text.WordWrap
               font.family: root.fontFamily
               font.pixelSize: Style.font.body
-              color: bar ? bar.urgent : Color.urgent
+              color: bar ? bar.urgent : Commons.Color.urgent
             }
           }
 
@@ -1096,7 +1097,7 @@ Panel {
                     + "\n" + MailState.checkLabel(root.accountChecks[modelData.id], root.now, root.translator)
                 })
                 foreground: root.foreground
-                urgent: bar ? bar.urgent : Color.urgent
+                urgent: bar ? bar.urgent : Commons.Color.urgent
                 accent: root.accent
                 fontFamily: root.fontFamily
                 onRunSignIn: function(accountId) { root.runSignIn(accountId) }
@@ -1123,7 +1124,7 @@ Panel {
               wrapMode: Text.Wrap
               font.family: root.fontFamily
               font.pixelSize: Style.font.caption
-              color: bar ? bar.urgent : Color.urgent
+              color: bar ? bar.urgent : Commons.Color.urgent
             }
 
             PanelActionButton {
@@ -1159,7 +1160,7 @@ Panel {
               wrapMode: Text.Wrap
               font.family: root.fontFamily
               font.pixelSize: Style.font.caption
-              color: bar ? bar.urgent : Color.urgent
+              color: bar ? bar.urgent : Commons.Color.urgent
             }
           }
 

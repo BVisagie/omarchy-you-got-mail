@@ -260,6 +260,20 @@ class PanelContractTests(unittest.TestCase):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         self.assertIn(f"## {self.manifest['version']}", changelog)
 
+    def test_palette_is_qualified(self) -> None:
+        # Qt 6.12's own `Color` type shadows the shell's palette singleton.
+        paths = [
+            p for p in [*ROOT.rglob("*.qml"), *ROOT.rglob("*.js")]
+            if not {"tests", ".git"} & set(p.relative_to(ROOT).parts)
+        ]
+        self.assertIn(ROOT / "Panel.qml", paths)
+        for path in sorted(paths):
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(str(path.relative_to(ROOT))):
+                self.assertNotRegex(text, r"(?<![\w.])Color\.")
+                if path.suffix == ".qml" and "Commons." in text:
+                    self.assertRegex(text, r"(?m)^import qs\.Commons as Commons$")
+
     def test_bar_icon_uses_adaptive_colors(self) -> None:
         self.assertNotIn("active: root.opened", self.qml)
         self.assertIn("color: button.foreground", self.qml)
@@ -267,7 +281,7 @@ class PanelContractTests(unittest.TestCase):
         self.assertIn("hasMail: root.hasUnread && root.reachable", self.qml)
         self.assertIn("Qt.rgba(button.foreground.r, button.foreground.g,", self.qml)
         self.assertNotIn("button.activeColor", self.qml)
-        self.assertNotIn("color: Color.background", self.qml)
+        self.assertNotIn("Color.background", self.qml)
         self.assertNotIn(
             "flagColor: (root.hasUnread && root.reachable) ? button.activeColor : button.foreground",
             self.qml,
